@@ -6,7 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const destination = path.join(root, ".deploy-root");
 // No limpiar directorios existentes: evita confundir una carpeta de usuario con el paquete.
 if (fs.existsSync(destination)) throw new Error(".deploy-root ya existe. Usa un checkout limpio para preparar otro paquete.");
-const pages = ["servicios", "catalogo", "producto", "carrito", "checkout", "confirmacion", "visita", "seguimiento", "legal"];
+const pages = ["servicios", "catalogo", "producto", "carrito", "checkout", "confirmacion", "visita", "seguimiento", "legal", "links"];
 const files = ["index.html", ".htaccess"];
 const endpoints = ["backend_path.php", "tienda_publica.php", "tienda_asset.php", "colombia_ubicaciones.php", "agendar_visita.php", "consultar_estado_pedido.php", "tienda_iniciar_carga.php", "tienda_subir_personalizacion.php", "crear_pedido.php", "suscripcion.php"];
 fs.mkdirSync(destination);

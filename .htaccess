@@ -14,6 +14,21 @@ RewriteCond %{HTTPS} !=on [OR]
 RewriteCond %{HTTP_HOST} ^www\.lunacreativa\.com\.co$ [NC]
 RewriteRule ^ https://lunacreativa.com.co%{REQUEST_URI} [R=301,L,NE]
 
+# Enlaces cortos con destinos fijos. Los 302 permiten actualizar cada destino.
+# Escapar los porcentajes de las URL para evitar referencias a grupos de RewriteCond.
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^l/?$ /links/ [R=302,L,QSD]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^l/wa/?$ https://wa.me/573114512495?text=Hola\%20Luna\%20Creativa\%2C\%20quiero\%20cotizar\%20un\%20proyecto. [R=302,L,NE]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^l/ig/?$ https://www.instagram.com/lunacreativaco/ [R=302,L,QSD]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^l/fb/?$ https://www.facebook.com/share/1AhsvbD33s/ [R=302,L,QSD]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^l/pago/?$ https://checkout.wompi.co/l/VPOS_KiEHEN [R=302,L,QSD]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^l/mapa/?$ https://www.google.com/maps/dir/?api=1&destination=Luna\%20Creativa\%2C\%20Cra.\%203\%20\%2311-17\%2C\%20Neiva\%2C\%20Huila\%2C\%20Colombia [R=302,L,NE]
+
 # Migración inicial reversible. Cambiar 302 a 301 solo después de verificarla.
 # Solo GET/HEAD: no redirigir formularios o peticiones POST hacia otro endpoint.
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$

@@ -1,0 +1,251 @@
+body {
+  display: grid;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+  place-items: center;
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+  color: #2b1523;
+  background: radial-gradient(ellipse at 12% 8%, #ffe3ef, transparent 56%), #fdf4f8;
+}
+
+.links-page {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  inline-size: min(100%, 61rem);
+  padding: 0.5rem;
+  border: 1px solid #f3dce7;
+  border-radius: 2rem;
+  background: var(--white);
+  box-shadow: 0 1.5rem 4.5rem #6e164517;
+}
+
+.links-brand {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-block-size: 33rem;
+  place-items: center;
+  overflow: hidden;
+  padding: 2rem;
+  border-radius: 1.5rem;
+  color: #3c1028;
+  background: radial-gradient(ellipse at 50% 33%, #ffebf3, transparent 59%),
+    linear-gradient(155deg, #f9bfd8, #ffa4c9);
+  text-align: center;
+}
+
+.links-brand::before,
+.links-brand::after {
+  position: absolute;
+  z-index: -1;
+  inline-size: 29rem;
+  aspect-ratio: 1;
+  border: 1px solid #ffffff90;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5rem #ffffff30, 0 0 0 3rem #ffffff23, 0 0 0 4.5rem #ffffff19;
+  content: "";
+}
+
+.links-brand::before {
+  inset: -21rem auto auto -10rem;
+}
+
+.links-brand::after {
+  inset: auto -15rem -18rem auto;
+}
+
+.links-brand__logo {
+  display: grid;
+  inline-size: 7rem;
+  aspect-ratio: 1;
+  place-items: center;
+  margin: 0 auto 1.5rem;
+  border: 1px solid #fff;
+  border-radius: 2.2rem;
+  background: #fff8fc;
+  box-shadow: 0 0.85rem 2rem #a62b5b25;
+  transform: rotate(-6deg);
+}
+
+.links-brand__logo img {
+  inline-size: 77%;
+  block-size: auto;
+  transform: rotate(6deg);
+}
+
+.links-brand h1 {
+  margin: 0 0 0.7rem;
+  font-size: clamp(2.35rem, 5vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+
+.links-brand p {
+  max-inline-size: 23ch;
+  margin: 0 auto;
+  color: #602344;
+  font-size: 1.05rem;
+}
+
+.links-directory {
+  align-self: center;
+  min-inline-size: 0;
+  padding: clamp(1.5rem, 3.8vw, 3rem);
+}
+
+.links-directory h2 {
+  margin: 0 0 1.2rem;
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+  font-weight: 760;
+}
+
+.links-list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.channel {
+  --channel-accent: #8a2351;
+  --channel-tint: #fceaf2;
+  display: flex;
+  min-block-size: 4.35rem;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #f0e1e9;
+  border-radius: 1rem;
+  color: #301a29;
+  background: var(--white);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.channel--whatsapp {
+  --channel-accent: #106247;
+  --channel-tint: #dcf6e9;
+  border-color: #efc8da;
+  background: #fff4f9;
+}
+
+.channel--instagram {
+  --channel-accent: #a92262;
+  --channel-tint: #fce6f1;
+}
+
+.channel--facebook {
+  --channel-accent: #2154a3;
+  --channel-tint: #e9f1ff;
+}
+
+.channel--payment {
+  --channel-accent: #45347a;
+  --channel-tint: #ece7fb;
+}
+
+.channel--map {
+  --channel-accent: #634194;
+  --channel-tint: #f1eafb;
+}
+
+.channel__icon {
+  display: grid;
+  inline-size: 2.6rem;
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  border-radius: 0.8rem;
+  color: var(--channel-accent);
+  background: var(--channel-tint);
+}
+
+.channel__icon svg {
+  inline-size: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.channel__copy {
+  display: grid;
+  min-inline-size: 0;
+  gap: 0.14rem;
+  line-height: 1.25;
+}
+
+.channel__copy strong {
+  font-size: 1rem;
+  font-weight: 720;
+}
+
+.channel__copy span {
+  color: #695362;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .channel:hover {
+    border-color: #dda1be;
+    background: #fff1f7;
+  }
+}
+
+.channel:focus-visible {
+  outline: 2px solid #a92262;
+  outline-offset: 3px;
+}
+
+.channel:active {
+  background: #fce3ef;
+}
+
+@media (max-width: 44rem) {
+  body {
+    padding: 0.85rem;
+  }
+
+  .links-page {
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: min(100%, 30rem);
+    border-radius: 1.55rem;
+  }
+
+  .links-brand {
+    min-block-size: auto;
+    padding: 1.65rem 0.8rem;
+    border-radius: 1.1rem;
+  }
+
+  .links-brand__logo {
+    inline-size: 4.6rem;
+    margin-block-end: 0.9rem;
+    border-radius: 1.45rem;
+  }
+
+  .links-brand h1 {
+    margin-block-end: 0.35rem;
+  }
+
+  .links-brand p {
+    max-inline-size: 30ch;
+    font-size: 1rem;
+  }
+
+  .links-directory {
+    padding: 1.25rem 0.55rem 0.65rem;
+  }
+
+  .links-directory h2 {
+    margin-block-end: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .channel {
+    transition: none;
+  }
+}

@@ -49,6 +49,9 @@ tienda/
 - `/tienda/visita/`: solicitud de visita con fecha, hora y doble confirmacion.
 - `/tienda/seguimiento/`: consulta publica por codigo.
 - `/tienda/confirmacion/`: pantalla virtual de confirmacion servida por el fallback de `.htaccess`.
+- `/links/`: página de enlaces oficiales para la bio bajo el dominio principal. `/l` lleva a la misma página.
+- `/l/wa`, `/l/ig`, `/l/fb`, `/l/pago` y `/l/mapa`: accesos directos para compartir. Al cambiar un destino, actualiza el enlace en `links/index.html` y su redirección en `.htaccess`.
+- `/l/pago`: abre el datáfono virtual de Luna Creativa en Wompi, donde el cliente ingresa el monto y elige el medio de pago.
 
 En local con Herd, si el host `tienda.test` apunta directamente a esta carpeta, usa:
 
