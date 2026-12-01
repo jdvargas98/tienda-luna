@@ -1083,10 +1083,14 @@ async function renderProduct() {
   });
   const isEditing = !!editingCartItemId();
   const isOrnament = isChristmasOrnament(product.slug);
-  const previewDesign = isOrnament && product.opciones_producto
-    ?.find((field) => field.codigo === "diseno_bola_navidena")
-    ?.valores?.find((option) => hasOrnamentPhotos(option.valor));
-  const heroPhoto = previewDesign && ornamentPhotoPath(previewDesign.valor, "dorado");
+  const ornamentDesigns = isOrnament
+    ? product.opciones_producto?.find((field) => field.codigo === "diseno_bola_navidena")?.valores
+    : [];
+  const savedDesign = isEditing && ornamentDesigns?.find((option) => option.valor === personalization.values.diseno_bola_navidena);
+  const savedPhoto = savedDesign && ornamentPhotoPath(savedDesign.valor, personalization.values.color_bola_navidena);
+  const previewDesign = savedPhoto ? savedDesign : ornamentDesigns?.find((option) => hasOrnamentPhotos(option.valor));
+  const previewColor = savedPhoto ? personalization.values.color_bola_navidena : "dorado";
+  const heroPhoto = previewDesign && ornamentPhotoPath(previewDesign.valor, previewColor);
   const hasVariantChoices = pricingField ? pricingField.valores.length > 1 : variants.length > 1;
   const acceptsPhoto = personalizationFields.some((field) => field.tipo === "foto");
   const personalizationStep = hasVariantChoices ? 2 : 1;
@@ -1094,8 +1098,8 @@ async function renderProduct() {
   app.innerHTML = `
     <section class="pdp-layout">
       <div class="pdp-left">
-        ${heroPhoto ? `<div class="ornament-preview ornament-preview--hero">
-          <img class="ornament-photo" data-ornament-hero src="${withBase(heroPhoto)}" width="1254" height="1254" alt="${escapeHtml(previewDesign.label)} · Dorado">
+        ${heroPhoto ? `<div class="ornament-preview">
+          <img class="ornament-photo" data-ornament-hero src="${withBase(heroPhoto)}" width="1254" height="1254" alt="${escapeHtml(previewDesign.label)} · ${formatLabel(previewColor)}">
         </div>` : `<div class="pdp-gallery">
           <div class="pdp-gallery__main">
             ${mainImage ? `<img id="galleryImage" src="${mainImage}" alt="${product.nombre}">` : placeholderMedia(product.nombre)}
@@ -1202,9 +1206,9 @@ function ornamentFormMarkup(product, isEditing) {
     return `<p class="product-validation" role="status">La selección de diseños todavía no está disponible.</p>`;
   }
   const designOptions = fields.find((field) => field.codigo === "diseno_bola_navidena").valores;
-  const showPhotoPreview = designOptions.some((option) => hasOrnamentPhotos(option.valor));
+  const hasPhotos = designOptions.some((option) => hasOrnamentPhotos(option.valor));
   const savedDesign = isEditing ? activePersonalization().values.diseno_bola_navidena : "";
-  const visibleDesigns = showPhotoPreview
+  const visibleDesigns = hasPhotos
     ? designOptions.filter((option) => hasOrnamentPhotos(option.valor) || option.valor === savedDesign)
     : designOptions;
 
@@ -1224,10 +1228,6 @@ function ornamentFormMarkup(product, isEditing) {
                 ${(field.codigo === "diseno_bola_navidena" ? visibleDesigns : field.valores).map((option) => `<option value="${escapeHtml(option.valor)}">${escapeHtml(option.label)}${Number(option.precio) > 0 ? ` (${money(option.precio)})` : ""}</option>`).join("")}
               </select>
             </label>`).join("")}
-          ${showPhotoPreview ? `<div class="ornament-preview">
-            <img class="ornament-photo" width="1254" height="1254" alt="" hidden>
-            <p data-ornament-preview-status role="status">Elige un diseño y un color para ver la bola.</p>
-          </div>` : ""}
           <label class="field field-sublabel">
             ${escapeHtml(nameField.label)}
             <input name="nombre" type="text" maxlength="${personalizationTextLimit(nameField)}" required>
@@ -1249,36 +1249,36 @@ function bindOrnamentForm(product, isEditing) {
   const template = form.querySelector("[data-ornament-template]");
   const total = form.querySelector("[data-ornament-total]");
   const errorMessage = form.querySelector("[data-ornament-error]");
-  const hero = app.querySelector("[data-ornament-hero]");
+  let hero = app.querySelector("[data-ornament-hero]");
   const designs = product.opciones_producto.find((field) => field.codigo === "diseno_bola_navidena").valores;
   const prices = new Map(designs.map((option) => [String(option.valor), Number(option.precio || product.precio_base)]));
+  let pendingPhoto = null;
 
-  function refreshPhoto(row, design, activeRow) {
-    const image = row.querySelector(".ornament-photo");
-    if (!image) return;
-    const status = row.querySelector("[data-ornament-preview-status]");
+  function updateHeroPhoto(row) {
+    if (!hero) return;
+    pendingPhoto = null;
+    const design = row.elements.namedItem("diseno_bola_navidena").value;
     const color = row.elements.namedItem("color_bola_navidena").value;
     const photo = ornamentPhotoPath(design, color);
-    image.hidden = !photo;
-    status.hidden = Boolean(photo);
-    if (!photo) {
-      image.removeAttribute("src");
-      image.alt = "";
-      status.textContent = design && color ? "Esta combinación todavía no tiene foto." : "Elige un diseño y un color para ver la bola.";
-      return;
-    }
-    const index = row.querySelector("legend").textContent;
-    const label = designs.find((option) => String(option.valor) === design).label;
-    image.alt = `${index} · ${label} · ${formatLabel(color)}`;
+    if (!photo) return;
     const src = withBase(photo);
-    if (image.getAttribute("src") !== src) image.src = src;
-    if (hero && row === activeRow) {
-      hero.alt = image.alt;
-      if (hero.getAttribute("src") !== src) hero.src = src;
-    }
+    if (hero.getAttribute("src") === src) return;
+    const nextPhoto = new Image(1254, 1254);
+    const label = row.elements.namedItem("diseno_bola_navidena").selectedOptions[0].label;
+    nextPhoto.alt = `${label} · ${formatLabel(color)}`;
+    nextPhoto.className = hero.className;
+    nextPhoto.dataset.ornamentHero = "";
+    pendingPhoto = nextPhoto;
+    nextPhoto.onload = () => {
+      if (pendingPhoto !== nextPhoto || !row.isConnected) return;
+      hero.replaceWith(nextPhoto);
+      hero = nextPhoto;
+      pendingPhoto = null;
+    };
+    nextPhoto.src = src;
   }
 
-  function refreshRows(activeRow) {
+  function refreshRows() {
     let amount = 0;
     let allDesignsSelected = true;
     [...rows.children].forEach((row, index) => {
@@ -1289,7 +1289,6 @@ function bindOrnamentForm(product, isEditing) {
         remove.setAttribute("aria-label", `Quitar bola ${index + 1}`);
       }
       const design = row.elements.namedItem("diseno_bola_navidena").value;
-      refreshPhoto(row, design, activeRow);
       allDesignsSelected &&= prices.has(design);
       amount += prices.get(design) || 0;
     });
@@ -1310,14 +1309,16 @@ function bindOrnamentForm(product, isEditing) {
       nextRow?.querySelector("select").focus();
     });
     rows.append(row);
-    refreshRows(isEditing ? row : undefined);
+    refreshRows();
     return row;
   }
 
   appendRow(isEditing ? activePersonalization().values : {});
   form.querySelector("[data-ornament-add]")?.addEventListener("click", () => appendRow().querySelector("select").focus());
   form.addEventListener("change", (event) => {
-    if (event.target.matches("select")) refreshRows(event.target.closest("fieldset"));
+    if (!event.target.matches("select")) return;
+    refreshRows();
+    updateHeroPhoto(event.target.closest("fieldset"));
   });
   form.addEventListener("input", () => { errorMessage.hidden = true; });
   form.addEventListener("submit", (event) => {

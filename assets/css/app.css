@@ -4055,26 +4055,14 @@
   border-radius: 10px;
 }
 
-.ornament-preview p {
-  margin: 0;
-  padding: 12px;
-  color: var(--muted);
-  text-align: center;
-  font-size: 0.85rem;
-}
-
 .ornament-photo {
   /* The source photos show a provisional measurement in the upper-right corner. */
   clip-path: polygon(0 0, 72% 0, 72% 18%, 100% 18%, 100% 100%, 0 100%);
 }
 
 .ornament-preview .ornament-photo {
-  width: min(100%, 240px);
-  height: auto;
-}
-
-.ornament-preview--hero .ornament-photo {
   width: min(100%, 520px);
+  height: auto;
 }
 
 .ornament-row .cart-remove {
