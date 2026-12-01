@@ -1,5 +1,5 @@
-@import url("./tokens.css?v=20261022-tipografia-suave");
-@import url("./components.css?v=20261022-menu-compacto");
+@import url("./tokens.css?v=20261201-menu-fijo");
+@import url("./components.css?v=20261201-menu-fijo");
 @import url("./product-gallery.css?v=20261022-solo-deslizar");
 @import url("./footer.css?v=20261023-footer");
 
@@ -1146,28 +1146,30 @@
 }
 
 @media (max-width: 720px) {
+  :root {
+    --site-header-height: 64px;
+  }
+
   .nav-toggle {
     display: inline-flex;
   }
 
   .nav-links {
     position: absolute;
-    top: 72px;
+    top: calc(100% + 7px);
     left: 16px;
     right: 16px;
     display: none;
     flex-direction: column;
     align-items: stretch;
     gap: 0;
+    max-height: calc(100dvh - var(--site-header-height) - 16px);
+    overflow-y: auto;
     padding: 0.75rem;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--white);
     box-shadow: var(--shadow);
-  }
-
-  .nav-shell {
-    min-height: 64px;
   }
 
   .nav-shell > .nav-toggle {
