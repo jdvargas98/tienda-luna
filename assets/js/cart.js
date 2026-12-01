@@ -6,6 +6,10 @@ const initialState = { version: STATE_VERSION, draft: null, cart: [], checkout: 
 
 export const state = loadState();
 
+export function isChristmasOrnament(slug) {
+  return slug === "bolas-navidenas-personalizadas";
+}
+
 export function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     version: STATE_VERSION,
@@ -92,26 +96,66 @@ export function validateActiveConfiguration(product) {
 
 export function addConfiguredProductToCart(product) {
   if (!state.draft) throw new Error("No hay una configuración activa para este producto.");
-  const variant = resolveConfiguredVariant(product, state.draft);
-  const personalization = rehydratePersonalization(activePersonalization(), currentUploadToken());
   const editingId = editingCartItemId();
   const existingIndex = editingId ? state.cart.findIndex((item) => item.id === editingId) : -1;
   const existing = existingIndex >= 0 ? state.cart[existingIndex] : null;
-  const item = {
-    id: existing?.id || createItemId(), productId: Number(product.id || 0), productSlug: product.slug || "",
-    productName: product.nombre || "Producto", image: product.imagen_principal || product.imagenes?.[0]?.url || "",
-    variant, personalization, opciones: selectedProductOptionIds(product, state.draft), quantity: existing?.quantity || 1,
-    unitPrice: Number(variant?.price || product.precio_base || 0),
-  };
+  const item = configuredCartItem(product, state.draft, existing);
   if (existingIndex >= 0) state.cart.splice(existingIndex, 1, item); else state.cart.push(item);
   state.draft = null;
   saveState();
   return item;
 }
 
+export function addOrnamentsToCart(product, configurations) {
+  const editingId = editingCartItemId();
+  const existingIndex = editingId ? state.cart.findIndex((item) => item.id === editingId) : -1;
+  const nameField = (product.personalizaciones || []).find((field) => field.codigo === "nombre" && field.tipo === "texto");
+  const fields = product.opciones_producto || [];
+  if (!isChristmasOrnament(product.slug) || !nameField || !fields.length || !configurations.length || (editingId && (configurations.length !== 1 || existingIndex < 0))) {
+    throw new Error("No se pudo guardar la selección de bolas. Actualiza la página e inténtalo de nuevo.");
+  }
+
+  const items = configurations.map((configuration) => {
+    const name = String(configuration[nameField.codigo] ?? "").trim();
+    if (!name || name.length > 120) throw new Error("Escribe un nombre válido para cada bola.");
+    const values = { [nameField.codigo]: name };
+    for (const field of fields) {
+      const option = field.valores.find(({ valor }) => String(valor) === configuration[field.codigo]);
+      if (!option) throw new Error(`Selecciona ${String(field.label).toLowerCase()} para cada bola.`);
+      values[field.codigo] = String(option.valor);
+    }
+    return configuredCartItem(product, { personalization: { values } }, state.cart[existingIndex]);
+  });
+
+  const previousCart = state.cart;
+  const previousDraft = state.draft;
+  const nextCart = [...previousCart];
+  if (existingIndex >= 0) nextCart.splice(existingIndex, 1, ...items); else nextCart.push(...items);
+  state.cart = nextCart;
+  state.draft = null;
+  try {
+    saveState();
+  } catch {
+    state.cart = previousCart;
+    state.draft = previousDraft;
+    throw new Error("No se pudo guardar el carrito en este navegador. Inténtalo de nuevo.");
+  }
+}
+
+function configuredCartItem(product, draft, existing) {
+  const variant = resolveConfiguredVariant(product, draft);
+  return {
+    id: existing?.id || createItemId(), productId: Number(product.id || 0), productSlug: product.slug || "",
+    productName: product.nombre || "Producto", image: product.imagen_principal || product.imagenes?.[0]?.url || "",
+    variant, personalization: rehydratePersonalization(draft.personalization, currentUploadToken()),
+    opciones: selectedProductOptionIds(product, draft), quantity: isChristmasOrnament(product.slug) ? 1 : existing?.quantity || 1,
+    unitPrice: Number(variant?.price || product.precio_base || 0),
+  };
+}
+
 export function updateQuantity(itemId, delta) {
   const item = state.cart.find((entry) => entry.id === itemId);
-  if (!item) return;
+  if (!item || isChristmasOrnament(item.productSlug)) return;
   const nextQuantity = item.quantity + Number(delta);
   if (nextQuantity <= 0) return removeCartItem(itemId);
   item.quantity = nextQuantity;
@@ -156,7 +200,9 @@ function normalizeVariant(variant) {
 }
 
 function resolveConfiguredVariant(product, draft) {
-  const field = (product.opciones_producto || []).find((entry) => Array.isArray(entry.valores) && entry.valores.length);
+  const fields = product.opciones_producto || [];
+  const isOrnament = isChristmasOrnament(product.slug);
+  const field = fields.find((entry) => isOrnament ? entry.codigo === "diseno-bola-navidena" : Array.isArray(entry.valores) && entry.valores.length);
   if (field) {
     const value = String(draft.personalization?.values?.[field.codigo] ?? field.valores[0]?.valor ?? "");
     const option = field.valores.find((entry) => String(entry.valor) === value) || field.valores[0];

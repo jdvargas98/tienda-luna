@@ -1,4 +1,4 @@
-import { cartQuantity } from "./cart.js?v=20260903-product-copy-v3";
+import { cartQuantity } from "./cart.js?v=20261201-bolas-navidenas";
 import { BASE_PATH, withBase } from "./config.js?v=20260823-product-route";
 import { footerTemplate } from "./footer-template.js?v=20261023-legal";
 import { bindFooterSubscription } from "./footer.js?v=20261023-footer";

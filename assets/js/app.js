@@ -13,12 +13,14 @@ import {
   activePersonalization,
   activeVariant,
   addConfiguredProductToCart,
+  addOrnamentsToCart,
   cartQuantity,
   cartSubtotal,
   checkoutCartItems,
   createOrder,
   editingCartItemId,
   hydrateProductState,
+  isChristmasOrnament,
   removeCartItem,
   saveState,
   setVariant,
@@ -27,8 +29,8 @@ import {
   updatePhotoUrl,
   updateQuantity,
   validateActiveConfiguration,
-} from "./cart.js?v=20260903-product-copy-v3";
-import { loadShell, money, setActiveRoute, updateCartBadge } from "./ui.js?v=20261023-legal";
+} from "./cart.js?v=20261201-bolas-navidenas";
+import { loadShell, money, setActiveRoute, updateCartBadge } from "./ui.js?v=20261201-bolas-navidenas";
 import { bindProductGallery } from "./product-gallery.js?v=20261022-solo-deslizar";
 
 const routes = {
@@ -44,6 +46,7 @@ const routes = {
 };
 
 const app = document.querySelector("#app");
+const initialPageTitle = document.title;
 const storefront = {
   catalog: null,
   product: null,
@@ -164,6 +167,7 @@ function navigate(route) {
 
 async function renderRoute() {
   const path = normalizePath();
+  document.title = initialPageTitle;
   updateCartBadge();
   setActiveRoute(path);
   try {
@@ -987,7 +991,7 @@ function productCard(product) {
       </a>
       <div class="product-card__body">
         <h3>${product.nombre}</h3>
-        <p class="price">Desde ${compareMarkup} <span class="sale-price">${money(price)}</span></p>
+        <p class="price">${isChristmasOrnament(product.slug) ? "" : "Desde "}${compareMarkup} <span class="sale-price">${money(price)}</span>${isChristmasOrnament(product.slug) ? " por bola" : ""}</p>
         <p class="muted product-card__description">${product.descripcion_corta || product.categoria?.nombre || "Producto publicado"}</p>
         <a class="btn primary full-width product-cta" href="${withBase(detailPath)}" data-route="/producto">${product.permite_personalizacion ? "Personalizar" : "Ver detalle"}</a>
       </div>
@@ -1059,6 +1063,7 @@ function swatchClass(color) {
 
 async function renderProduct() {
   const product = await ensurePrimaryProduct();
+  document.title = product.seo?.title || `${product.nombre} | Luna Creativa`;
   hydrateProductState(product, requestedEditCartItemId());
 
   const pricingField = primaryPricingField(product);
@@ -1076,6 +1081,7 @@ async function renderProduct() {
     return aPhoto - bPhoto || Number(a.orden || 0) - Number(b.orden || 0) || Number(a.id || 0) - Number(b.id || 0);
   });
   const isEditing = !!editingCartItemId();
+  const isOrnament = isChristmasOrnament(product.slug);
   const hasVariantChoices = pricingField ? pricingField.valores.length > 1 : variants.length > 1;
   const acceptsPhoto = personalizationFields.some((field) => field.tipo === "foto");
   const personalizationStep = hasVariantChoices ? 2 : 1;
@@ -1113,7 +1119,7 @@ async function renderProduct() {
         <div class="pdp-info-card">
           <h3>Detalles del producto</h3>
           <p>${product.descripcion_larga || product.descripcion_corta || ""}</p>
-          <div class="pdp-features">
+          ${isOrnament ? "" : `<div class="pdp-features">
             <span class="pdp-feature-pill">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9V7a5 5 0 0 1 10 0v2"/><rect x="2" y="9" width="20" height="13" rx="2"/><circle cx="12" cy="16" r="1"/></svg>
               MDF sostenible
@@ -1122,7 +1128,7 @@ async function renderProduct() {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
               Corte láser de alta precisión
             </span>
-          </div>
+          </div>`}
         </div>
       </div>
 
@@ -1130,6 +1136,7 @@ async function renderProduct() {
         ${isEditing ? `<p class="pdp-editing-note">Editando este producto del carrito</p>` : ""}
         <p class="pdp-edition-badge">Producto personalizado</p>
         <h1>${product.nombre}</h1>
+        ${isOrnament ? ornamentFormMarkup(product, isEditing) : `
         <div class="pdp-price-row">
           <span class="pdp-price">${money(selectedPrice)}</span>
           <span class="pdp-avail-badge">Disponible</span>
@@ -1164,12 +1171,123 @@ async function renderProduct() {
         <div class="product-validation" id="productValidation" role="alert" tabindex="-1" hidden></div>
         <button class="btn primary full-width pdp-cta" type="button" id="addToCart">
           ${isEditing ? "Guardar cambios" : "Agregar al carrito"} &mdash; ${money(selectedPrice)}
-        </button>
+        </button>`}
       </aside>
     </section>
   `;
-  bindProductEvents(product);
+  document.querySelectorAll("[data-gallery]").forEach((thumb) => {
+    thumb.addEventListener("click", () => {
+      document.querySelector("#galleryImage").src = thumb.dataset.gallery;
+      document.querySelectorAll("[data-gallery]").forEach((item) => item.classList.remove("active"));
+      thumb.classList.add("active");
+    });
+  });
   bindProductGallery(app);
+  if (isOrnament) bindOrnamentForm(product, isEditing);
+  else bindProductEvents(product);
+}
+
+function ornamentFormMarkup(product, isEditing) {
+  const fields = product.opciones_producto || [];
+  const nameField = (product.personalizaciones || []).find((field) => field.codigo === "nombre" && field.tipo === "texto");
+  if (!nameField || !fields.some((field) => field.codigo === "diseno-bola-navidena") || fields.some((field) => field.tipo !== "select" || !field.valores?.length)) {
+    return `<p class="product-validation" role="status">La selección de diseños todavía no está disponible.</p>`;
+  }
+
+  return `
+    <div class="pdp-price-row"><span class="pdp-price">${money(product.precio_base)} por bola</span></div>
+    ${isEditing ? "" : "<p>Escoge un diseño y escribe el nombre de cada persona. Puedes agregar todas las bolas de tu familia al mismo pedido.</p>"}
+    <form id="ornamentForm">
+      <div class="ornament-rows" data-ornament-rows></div>
+      <template data-ornament-template>
+        <fieldset class="ornament-row">
+          <legend></legend>
+          ${fields.map((field) => `
+            <label class="field field-sublabel">
+              ${escapeHtml(field.label)}
+              <select name="${escapeHtml(field.codigo)}" required>
+                <option value="">Selecciona una opción</option>
+                ${field.valores.map((option) => `<option value="${escapeHtml(option.valor)}">${escapeHtml(option.label)}${Number(option.precio) > 0 ? ` (${money(option.precio)})` : ""}</option>`).join("")}
+              </select>
+            </label>`).join("")}
+          <label class="field field-sublabel">
+            ${escapeHtml(nameField.label)}
+            <input name="nombre" type="text" maxlength="${personalizationTextLimit(nameField)}" required>
+          </label>
+          ${isEditing ? "" : '<button class="cart-remove" type="button" data-ornament-remove hidden>Quitar bola</button>'}
+        </fieldset>
+      </template>
+      ${isEditing ? "" : '<button class="btn secondary full-width ornament-add" type="button" data-ornament-add>+ Agregar otra bola</button>'}
+      <div class="product-validation" role="alert" data-ornament-error hidden></div>
+      <p class="ornament-total" aria-live="polite" data-ornament-total></p>
+      <button class="btn primary full-width pdp-cta" type="submit">${isEditing ? "Guardar cambios" : "Agregar al carrito"}</button>
+    </form>`;
+}
+
+function bindOrnamentForm(product, isEditing) {
+  const form = document.querySelector("#ornamentForm");
+  if (!form) return;
+  const rows = form.querySelector("[data-ornament-rows]");
+  const template = form.querySelector("[data-ornament-template]");
+  const total = form.querySelector("[data-ornament-total]");
+  const errorMessage = form.querySelector("[data-ornament-error]");
+  const designs = product.opciones_producto.find((field) => field.codigo === "diseno-bola-navidena").valores;
+  const prices = new Map(designs.map((option) => [String(option.valor), Number(option.precio || product.precio_base)]));
+
+  function refreshRows() {
+    let amount = 0;
+    let allDesignsSelected = true;
+    [...rows.children].forEach((row, index) => {
+      row.querySelector("legend").textContent = `Bola ${index + 1}`;
+      const remove = row.querySelector("[data-ornament-remove]");
+      if (remove) {
+        remove.hidden = rows.childElementCount === 1;
+        remove.setAttribute("aria-label", `Quitar bola ${index + 1}`);
+      }
+      const design = row.elements.namedItem("diseno-bola-navidena").value;
+      allDesignsSelected &&= prices.has(design);
+      amount += prices.get(design) || 0;
+    });
+    total.textContent = allDesignsSelected ? `Subtotal de las bolas ${money(amount)}` : "Selecciona el diseño de cada bola para calcular el subtotal.";
+  }
+
+  function appendRow(values = {}) {
+    const row = template.content.firstElementChild.cloneNode(true);
+    for (const field of row.elements) {
+      if (field.name && Object.hasOwn(values, field.name)) field.value = values[field.name];
+    }
+    const name = row.elements.namedItem("nombre");
+    name.addEventListener("input", () => name.setCustomValidity(name.value && !name.value.trim() ? "Escribe un nombre." : ""));
+    row.querySelector("[data-ornament-remove]")?.addEventListener("click", () => {
+      const nextRow = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      refreshRows();
+      nextRow?.querySelector("select").focus();
+    });
+    rows.append(row);
+    refreshRows();
+    return row;
+  }
+
+  appendRow(isEditing ? activePersonalization().values : {});
+  form.querySelector("[data-ornament-add]")?.addEventListener("click", () => appendRow().querySelector("select").focus());
+  form.addEventListener("change", refreshRows);
+  form.addEventListener("input", () => { errorMessage.hidden = true; });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const configurations = [...rows.children].map((row) => Object.fromEntries(
+      [...row.elements].filter((field) => field.name).map((field) => [field.name, field.value])
+    ));
+    try {
+      addOrnamentsToCart(product, configurations);
+    } catch (error) {
+      errorMessage.textContent = error.message;
+      errorMessage.hidden = false;
+      return;
+    }
+    updateCartBadge();
+    navigate("/carrito");
+  });
 }
 
 function variantCard(variant, basePrice) {
@@ -1323,14 +1441,6 @@ function personalizationTextLimit(field) {
 }
 
 function bindProductEvents(product) {
-  document.querySelectorAll("[data-gallery]").forEach((thumb) => {
-    thumb.addEventListener("click", () => {
-      document.querySelector("#galleryImage").src = thumb.dataset.gallery;
-      document.querySelectorAll("[data-gallery]").forEach((item) => item.classList.remove("active"));
-      thumb.classList.add("active");
-    });
-  });
-
   document.querySelectorAll("[data-variant]").forEach((button) => {
     button.addEventListener("click", () => {
       const variant = product.variantes.find((item) => String(item.id) === String(button.dataset.variant));
@@ -1449,7 +1559,9 @@ function renderCart() {
 function cartItemMarkup(item) {
   const image = resolveMediaUrl(item.personalization.photoUrl || item.image || "");
   const itemSubtotal = item.unitPrice * item.quantity;
-  const editPath = `/producto/?slug=${encodeURIComponent(item.productSlug)}&editar=${encodeURIComponent(item.id)}`;
+  const productPath = `/producto/?slug=${encodeURIComponent(item.productSlug)}`;
+  const editPath = `${productPath}&editar=${encodeURIComponent(item.id)}`;
+  const isOrnament = isChristmasOrnament(item.productSlug);
   return `
     <article class="cart-item" data-cart-item="${escapeHtml(item.id)}">
       <div class="cart-item__media">
@@ -1464,17 +1576,18 @@ function cartItemMarkup(item) {
         </div>
         ${cartPersonalizationMarkup(item)}
         <div class="cart-item__actions">
-          <a href="${withBase(editPath)}" data-route="/producto" class="cart-action">Editar diseño</a>
+          <a href="${withBase(editPath)}" data-route="/producto" class="cart-action">${isOrnament ? "Editar bola" : "Editar diseño"}</a>
+          ${isOrnament ? `<a href="${withBase(productPath)}" data-route="/producto" class="cart-action">Agregar otra bola</a>` : ""}
         </div>
       </div>
       <div class="cart-item__totals">
         <p class="cart-item__price-label">Precio unitario</p>
         <strong class="cart-item__unit">${money(item.unitPrice)}</strong>
-        <div class="quantity-control" aria-label="Cantidad">
+        ${isOrnament ? "" : `<div class="quantity-control" aria-label="Cantidad">
           <button type="button" data-item-id="${escapeHtml(item.id)}" data-quantity="-1" aria-label="Reducir cantidad">-</button>
           <span>${item.quantity}</span>
           <button type="button" data-item-id="${escapeHtml(item.id)}" data-quantity="1" aria-label="Aumentar cantidad">+</button>
-        </div>
+        </div>`}
         <button class="cart-remove" type="button" data-remove-item="${escapeHtml(item.id)}">Eliminar</button>
         <div class="cart-item__subtotal">
           <span>Subtotal</span>
@@ -1488,20 +1601,22 @@ function cartItemMarkup(item) {
 function cartPersonalizationMarkup(item) {
   const values = item.personalization?.values || {};
   const selectedRawValue = String(item.variant?.raw?.valor || "");
-  const rows = [
-    {
-      label: "Foto",
-      value: item.personalization?.photoUrl ? "Cargada correctamente" : "Pendiente por cargar",
-      tone: item.personalization?.photoUrl ? "ok" : "pending",
-    },
-    ...Object.entries(values)
-      .filter(([, value]) => String(value).trim() !== "" && String(value) !== selectedRawValue)
-      .map(([key, value]) => ({
-        label: formatLabel(key),
-        value: String(value),
-        tone: "",
-      })),
-  ];
+  const isOrnament = isChristmasOrnament(item.productSlug);
+  const rows = isOrnament
+    ? [
+        { label: "Nombre", value: values.nombre || "" },
+        { label: "Color", value: formatLabel(values["color-bola-navidena"] || "") },
+      ]
+    : [
+        {
+          label: "Foto",
+          value: item.personalization?.photoUrl ? "Cargada correctamente" : "Pendiente por cargar",
+          tone: item.personalization?.photoUrl ? "ok" : "pending",
+        },
+        ...Object.entries(values)
+          .filter(([, value]) => String(value).trim() !== "" && String(value) !== selectedRawValue)
+          .map(([key, value]) => ({ label: formatLabel(key), value: String(value) })),
+      ];
 
   return `
     <dl class="cart-details">
@@ -2195,7 +2310,7 @@ async function ensurePrimaryProduct() {
       throw new Error("El catálogo todavía no está configurado. Publica el rompecabezas en Tienda para habilitar este enlace.");
     }
     if (requestedProduct) {
-      throw new Error("El rompecabezas solicitado todavía no está publicado en la tienda.");
+      throw new Error("El producto solicitado todavía no está publicado en la tienda.");
     }
     throw new Error("No hay productos publicados en el catálogo.");
   }

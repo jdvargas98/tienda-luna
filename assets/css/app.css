@@ -4019,6 +4019,43 @@
   border-bottom: 1px solid var(--line);
 }
 
+.ornament-rows {
+  display: grid;
+  gap: 12px;
+  margin-block: 16px;
+}
+
+.ornament-row {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #eee5ea);
+  border-radius: 12px;
+}
+
+.ornament-row legend {
+  padding-inline: 4px;
+  font-weight: 700;
+}
+
+.ornament-row :is(input, select) {
+  margin-top: 5px;
+  color: var(--ink);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ornament-row .cart-remove {
+  justify-self: end;
+}
+
+.ornament-total {
+  margin-block: 16px 8px;
+  font-weight: 600;
+}
+
 .pdp-section:last-of-type {
   border-bottom: none;
   margin-bottom: 0;
