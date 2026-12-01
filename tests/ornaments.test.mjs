@@ -16,7 +16,7 @@ const product = {
   opciones_producto: [
     {
       id: 1,
-      codigo: "diseno-bola-navidena",
+      codigo: "diseno_bola_navidena",
       label: "Diseño",
       valores: [
         { id: 10, valor: "mono_con_filigrana", label: "Moño con filigrana" },
@@ -26,7 +26,7 @@ const product = {
     },
     {
       id: 2,
-      codigo: "color-bola-navidena",
+      codigo: "color_bola_navidena",
       label: "Color",
       valores: [
         { id: 21, valor: "verde", label: "Verde" },
@@ -38,7 +38,7 @@ const product = {
   personalizaciones: [{ codigo: "nombre", label: "Nombre para la bola", tipo: "texto", requerido: true }],
 };
 
-const ornament = (nombre, design, color) => ({ nombre, "diseno-bola-navidena": design, "color-bola-navidena": color });
+const ornament = (nombre, design, color) => ({ nombre, "diseno_bola_navidena": design, "color_bola_navidena": color });
 const valentina = ornament("  Valentina  ", "mono_con_filigrana", "plateado");
 const santiago = ornament("Santiago", "copo_de_nieve", "verde");
 
@@ -61,7 +61,7 @@ test("keeps each name, design and color in a separate checkout line", () => {
 
 test("rejects the entire batch when any name or selection is missing", () => {
   assert.throws(() => cart.addOrnamentsToCart(product, [valentina, { ...santiago, nombre: "  " }]), /nombre/);
-  assert.throws(() => cart.addOrnamentsToCart(product, [valentina, { ...santiago, "color-bola-navidena": "azul" }]), /color/);
+  assert.throws(() => cart.addOrnamentsToCart(product, [valentina, { ...santiago, "color_bola_navidena": "azul" }]), /color/);
   assert.equal(cart.cartQuantity(), 0);
   assert.deepEqual(JSON.parse(storage.get("luna_creativa_tienda")).cart, []);
 });

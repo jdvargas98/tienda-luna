@@ -29,8 +29,8 @@ import {
   updatePhotoUrl,
   updateQuantity,
   validateActiveConfiguration,
-} from "./cart.js?v=20261201-bolas-navidenas";
-import { loadShell, money, setActiveRoute, updateCartBadge } from "./ui.js?v=20261201-bolas-navidenas";
+} from "./cart.js?v=20261201-bolas-navidenas-v2";
+import { loadShell, money, setActiveRoute, updateCartBadge } from "./ui.js?v=20261201-bolas-navidenas-v2";
 import { bindProductGallery } from "./product-gallery.js?v=20261022-solo-deslizar";
 
 const routes = {
@@ -1190,7 +1190,8 @@ async function renderProduct() {
 function ornamentFormMarkup(product, isEditing) {
   const fields = product.opciones_producto || [];
   const nameField = (product.personalizaciones || []).find((field) => field.codigo === "nombre" && field.tipo === "texto");
-  if (!nameField || !fields.some((field) => field.codigo === "diseno-bola-navidena") || fields.some((field) => field.tipo !== "select" || !field.valores?.length)) {
+  const hasDesignAndColor = ["diseno_bola_navidena", "color_bola_navidena"].every((code) => fields.some((field) => field.codigo === code));
+  if (!nameField || !hasDesignAndColor || fields.some((field) => field.tipo !== "select" || !field.valores?.length)) {
     return `<p class="product-validation" role="status">La selección de diseños todavía no está disponible.</p>`;
   }
 
@@ -1204,7 +1205,7 @@ function ornamentFormMarkup(product, isEditing) {
           <legend></legend>
           ${fields.map((field) => `
             <label class="field field-sublabel">
-              ${escapeHtml(field.label)}
+              ${escapeHtml({ diseno_bola_navidena: "Diseño", color_bola_navidena: "Color" }[field.codigo] || field.label)}
               <select name="${escapeHtml(field.codigo)}" required>
                 <option value="">Selecciona una opción</option>
                 ${field.valores.map((option) => `<option value="${escapeHtml(option.valor)}">${escapeHtml(option.label)}${Number(option.precio) > 0 ? ` (${money(option.precio)})` : ""}</option>`).join("")}
@@ -1231,7 +1232,7 @@ function bindOrnamentForm(product, isEditing) {
   const template = form.querySelector("[data-ornament-template]");
   const total = form.querySelector("[data-ornament-total]");
   const errorMessage = form.querySelector("[data-ornament-error]");
-  const designs = product.opciones_producto.find((field) => field.codigo === "diseno-bola-navidena").valores;
+  const designs = product.opciones_producto.find((field) => field.codigo === "diseno_bola_navidena").valores;
   const prices = new Map(designs.map((option) => [String(option.valor), Number(option.precio || product.precio_base)]));
 
   function refreshRows() {
@@ -1244,7 +1245,7 @@ function bindOrnamentForm(product, isEditing) {
         remove.hidden = rows.childElementCount === 1;
         remove.setAttribute("aria-label", `Quitar bola ${index + 1}`);
       }
-      const design = row.elements.namedItem("diseno-bola-navidena").value;
+      const design = row.elements.namedItem("diseno_bola_navidena").value;
       allDesignsSelected &&= prices.has(design);
       amount += prices.get(design) || 0;
     });
@@ -1605,7 +1606,7 @@ function cartPersonalizationMarkup(item) {
   const rows = isOrnament
     ? [
         { label: "Nombre", value: values.nombre || "" },
-        { label: "Color", value: formatLabel(values["color-bola-navidena"] || "") },
+        { label: "Color", value: formatLabel(values["color_bola_navidena"] || "") },
       ]
     : [
         {

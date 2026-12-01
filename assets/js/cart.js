@@ -202,7 +202,7 @@ function normalizeVariant(variant) {
 function resolveConfiguredVariant(product, draft) {
   const fields = product.opciones_producto || [];
   const isOrnament = isChristmasOrnament(product.slug);
-  const field = fields.find((entry) => isOrnament ? entry.codigo === "diseno-bola-navidena" : Array.isArray(entry.valores) && entry.valores.length);
+  const field = fields.find((entry) => isOrnament ? entry.codigo === "diseno_bola_navidena" : Array.isArray(entry.valores) && entry.valores.length);
   if (field) {
     const value = String(draft.personalization?.values?.[field.codigo] ?? field.valores[0]?.valor ?? "");
     const option = field.valores.find((entry) => String(entry.valor) === value) || field.valores[0];
