@@ -32,6 +32,7 @@ import {
 } from "./cart.js?v=20261201-bolas-navidenas-v2";
 import { loadShell, money, setActiveRoute, updateCartBadge } from "./ui.js?v=20261201-bolas-navidenas-v2";
 import { bindProductGallery } from "./product-gallery.js?v=20261022-solo-deslizar";
+import { hasOrnamentPhotos, ornamentPhotoPath } from "./ornament-media.js?v=20261201-fotos-pos";
 
 const routes = {
   "/": renderHome,
@@ -1082,6 +1083,10 @@ async function renderProduct() {
   });
   const isEditing = !!editingCartItemId();
   const isOrnament = isChristmasOrnament(product.slug);
+  const previewDesign = isOrnament && product.opciones_producto
+    ?.find((field) => field.codigo === "diseno_bola_navidena")
+    ?.valores?.find((option) => hasOrnamentPhotos(option.valor));
+  const heroPhoto = previewDesign && ornamentPhotoPath(previewDesign.valor, "dorado");
   const hasVariantChoices = pricingField ? pricingField.valores.length > 1 : variants.length > 1;
   const acceptsPhoto = personalizationFields.some((field) => field.tipo === "foto");
   const personalizationStep = hasVariantChoices ? 2 : 1;
@@ -1089,7 +1094,9 @@ async function renderProduct() {
   app.innerHTML = `
     <section class="pdp-layout">
       <div class="pdp-left">
-        <div class="pdp-gallery">
+        ${heroPhoto ? `<div class="ornament-preview ornament-preview--hero">
+          <img class="ornament-photo" data-ornament-hero src="${withBase(heroPhoto)}" width="1254" height="1254" alt="${escapeHtml(previewDesign.label)} · Dorado">
+        </div>` : `<div class="pdp-gallery">
           <div class="pdp-gallery__main">
             ${mainImage ? `<img id="galleryImage" src="${mainImage}" alt="${product.nombre}">` : placeholderMedia(product.nombre)}
           </div>
@@ -1103,7 +1110,7 @@ async function renderProduct() {
               )
               .join("")}
           </div>
-        </div>
+        </div>`}
 
         ${acceptsPhoto ? `<div class="pdp-photo-preview" aria-live="polite">
           <div class="pdp-photo-frame">
@@ -1194,10 +1201,16 @@ function ornamentFormMarkup(product, isEditing) {
   if (!nameField || !hasDesignAndColor || fields.some((field) => field.tipo !== "select" || !field.valores?.length)) {
     return `<p class="product-validation" role="status">La selección de diseños todavía no está disponible.</p>`;
   }
+  const designOptions = fields.find((field) => field.codigo === "diseno_bola_navidena").valores;
+  const showPhotoPreview = designOptions.some((option) => hasOrnamentPhotos(option.valor));
+  const savedDesign = isEditing ? activePersonalization().values.diseno_bola_navidena : "";
+  const visibleDesigns = showPhotoPreview
+    ? designOptions.filter((option) => hasOrnamentPhotos(option.valor) || option.valor === savedDesign)
+    : designOptions;
 
   return `
     <div class="pdp-price-row"><span class="pdp-price">${money(product.precio_base)} por bola</span></div>
-    ${isEditing ? "" : "<p>Escoge un diseño y escribe el nombre de cada persona. Puedes agregar todas las bolas de tu familia al mismo pedido.</p>"}
+    ${isEditing ? "" : "<p>Elige el diseño y el color de cada bola, y escribe el nombre de la persona.</p>"}
     <form id="ornamentForm">
       <div class="ornament-rows" data-ornament-rows></div>
       <template data-ornament-template>
@@ -1208,9 +1221,13 @@ function ornamentFormMarkup(product, isEditing) {
               ${escapeHtml({ diseno_bola_navidena: "Diseño", color_bola_navidena: "Color" }[field.codigo] || field.label)}
               <select name="${escapeHtml(field.codigo)}" required>
                 <option value="">Selecciona una opción</option>
-                ${field.valores.map((option) => `<option value="${escapeHtml(option.valor)}">${escapeHtml(option.label)}${Number(option.precio) > 0 ? ` (${money(option.precio)})` : ""}</option>`).join("")}
+                ${(field.codigo === "diseno_bola_navidena" ? visibleDesigns : field.valores).map((option) => `<option value="${escapeHtml(option.valor)}">${escapeHtml(option.label)}${Number(option.precio) > 0 ? ` (${money(option.precio)})` : ""}</option>`).join("")}
               </select>
             </label>`).join("")}
+          ${showPhotoPreview ? `<div class="ornament-preview">
+            <img class="ornament-photo" width="1254" height="1254" alt="" hidden>
+            <p data-ornament-preview-status role="status">Elige un diseño y un color para ver la bola.</p>
+          </div>` : ""}
           <label class="field field-sublabel">
             ${escapeHtml(nameField.label)}
             <input name="nombre" type="text" maxlength="${personalizationTextLimit(nameField)}" required>
@@ -1232,10 +1249,36 @@ function bindOrnamentForm(product, isEditing) {
   const template = form.querySelector("[data-ornament-template]");
   const total = form.querySelector("[data-ornament-total]");
   const errorMessage = form.querySelector("[data-ornament-error]");
+  const hero = app.querySelector("[data-ornament-hero]");
   const designs = product.opciones_producto.find((field) => field.codigo === "diseno_bola_navidena").valores;
   const prices = new Map(designs.map((option) => [String(option.valor), Number(option.precio || product.precio_base)]));
 
-  function refreshRows() {
+  function refreshPhoto(row, design, activeRow) {
+    const image = row.querySelector(".ornament-photo");
+    if (!image) return;
+    const status = row.querySelector("[data-ornament-preview-status]");
+    const color = row.elements.namedItem("color_bola_navidena").value;
+    const photo = ornamentPhotoPath(design, color);
+    image.hidden = !photo;
+    status.hidden = Boolean(photo);
+    if (!photo) {
+      image.removeAttribute("src");
+      image.alt = "";
+      status.textContent = design && color ? "Esta combinación todavía no tiene foto." : "Elige un diseño y un color para ver la bola.";
+      return;
+    }
+    const index = row.querySelector("legend").textContent;
+    const label = designs.find((option) => String(option.valor) === design).label;
+    image.alt = `${index} · ${label} · ${formatLabel(color)}`;
+    const src = withBase(photo);
+    if (image.getAttribute("src") !== src) image.src = src;
+    if (hero && row === activeRow) {
+      hero.alt = image.alt;
+      if (hero.getAttribute("src") !== src) hero.src = src;
+    }
+  }
+
+  function refreshRows(activeRow) {
     let amount = 0;
     let allDesignsSelected = true;
     [...rows.children].forEach((row, index) => {
@@ -1246,6 +1289,7 @@ function bindOrnamentForm(product, isEditing) {
         remove.setAttribute("aria-label", `Quitar bola ${index + 1}`);
       }
       const design = row.elements.namedItem("diseno_bola_navidena").value;
+      refreshPhoto(row, design, activeRow);
       allDesignsSelected &&= prices.has(design);
       amount += prices.get(design) || 0;
     });
@@ -1266,13 +1310,15 @@ function bindOrnamentForm(product, isEditing) {
       nextRow?.querySelector("select").focus();
     });
     rows.append(row);
-    refreshRows();
+    refreshRows(isEditing ? row : undefined);
     return row;
   }
 
   appendRow(isEditing ? activePersonalization().values : {});
   form.querySelector("[data-ornament-add]")?.addEventListener("click", () => appendRow().querySelector("select").focus());
-  form.addEventListener("change", refreshRows);
+  form.addEventListener("change", (event) => {
+    if (event.target.matches("select")) refreshRows(event.target.closest("fieldset"));
+  });
   form.addEventListener("input", () => { errorMessage.hidden = true; });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1558,15 +1604,17 @@ function renderCart() {
 }
 
 function cartItemMarkup(item) {
-  const image = resolveMediaUrl(item.personalization.photoUrl || item.image || "");
+  const isOrnament = isChristmasOrnament(item.productSlug);
+  const values = item.personalization.values;
+  const ornamentPhoto = isOrnament && ornamentPhotoPath(values?.diseno_bola_navidena, values?.color_bola_navidena);
+  const image = ornamentPhoto ? withBase(ornamentPhoto) : resolveMediaUrl(item.personalization.photoUrl || item.image || "");
   const itemSubtotal = item.unitPrice * item.quantity;
   const productPath = `/producto/?slug=${encodeURIComponent(item.productSlug)}`;
   const editPath = `${productPath}&editar=${encodeURIComponent(item.id)}`;
-  const isOrnament = isChristmasOrnament(item.productSlug);
   return `
     <article class="cart-item" data-cart-item="${escapeHtml(item.id)}">
       <div class="cart-item__media">
-        ${image ? `<img src="${image}" alt="${escapeHtml(item.productName)}">` : `<div class="cart-item__placeholder">${placeholderMedia(item.productName)}</div>`}
+        ${image ? `<img ${ornamentPhoto ? 'class="ornament-photo"' : ""} src="${image}" alt="${escapeHtml(item.productName)}">` : `<div class="cart-item__placeholder">${placeholderMedia(item.productName)}</div>`}
       </div>
       <div class="cart-item__main">
         <p class="cart-item__eyebrow">Producto personalizado</p>
