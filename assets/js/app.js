@@ -33,6 +33,7 @@ import {
 import { loadShell, money, setActiveRoute, updateCartBadge } from "./ui.js?v=20261201-bolas-navidenas-v2";
 import { bindProductGallery } from "./product-gallery.js?v=20261022-solo-deslizar";
 import { hasOrnamentPhotos, ornamentPhotoPath } from "./ornament-media.js?v=20261201-fotos-pos";
+import { showChristmasPromo } from "./christmas-promo.js?v=20261201-promo-navidad";
 
 const routes = {
   "/": renderHome,
@@ -45,6 +46,7 @@ const routes = {
   "/seguimiento": renderTracking,
   "/visita": renderVisit,
 };
+const christmasPromoRoutes = new Set(["/", "/catalogo", "/servicios"]);
 
 const app = document.querySelector("#app");
 const initialPageTitle = document.title;
@@ -173,6 +175,9 @@ async function renderRoute() {
   setActiveRoute(path);
   try {
     await routes[path]();
+    if (christmasPromoRoutes.has(path)) {
+      void showChristmasPromo(() => christmasPromoRoutes.has(normalizePath()));
+    }
   } catch (error) {
     console.error("[tienda] Error cargando ruta:", error);
     renderStoreError(error);

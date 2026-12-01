@@ -3,6 +3,54 @@
 @import url("./product-gallery.css?v=20261022-solo-deslizar");
 @import url("./footer.css?v=20261023-footer");
 
+.christmas-promo {
+  width: min(760px, calc(100% - 32px));
+  width: min(760px, calc(100% - 32px), calc((100dvh - 32px) * 1.95));
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: 0 20px 58px rgb(0 0 0 / 24%);
+}
+
+.christmas-promo::backdrop {
+  background: rgb(0 0 0 / 42%);
+}
+
+.christmas-promo a {
+  display: block;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.christmas-promo img {
+  width: 100%;
+  height: auto;
+}
+
+.christmas-promo__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--ink);
+  font: 28px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.christmas-promo :is(a, button):focus-visible {
+  outline: 2px solid var(--pink-deep);
+  outline-offset: -3px;
+}
+
 .hero {
   width: min(1380px, calc(100% - 48px));
   margin: 2.3rem auto 0;
