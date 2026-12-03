@@ -199,6 +199,10 @@
   box-shadow: 0 10px 30px rgba(16, 27, 45, 0.05);
 }
 
+.service-directory-card[hidden] {
+  display: none;
+}
+
 .service-directory-card__gallery {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -281,6 +285,43 @@
 
 .service-directory-card__content > a:hover span {
   transform: translateX(4px);
+}
+
+@media (min-width: 1101px) {
+  .services-directory__grid {
+    grid-auto-rows: 1fr;
+  }
+
+  .service-directory-card {
+    min-height: 0;
+  }
+
+  .service-directory-card__gallery {
+    --service-photo-gap: 0.4rem;
+    grid-template-rows: none;
+    align-content: center;
+    gap: var(--service-photo-gap);
+    min-height: 0;
+    padding: 0.75rem;
+  }
+
+  .service-directory-card__gallery img {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border-radius: 8px;
+  }
+
+  .service-directory-card__gallery--2 img:first-child {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .service-directory-card__gallery--2 img:last-child {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    width: calc((100% - var(--service-photo-gap)) / 2);
+    justify-self: center;
+  }
 }
 
 .section.services-custom {
