@@ -1,0 +1,40 @@
+.tracking-consent {
+  position: fixed;
+  z-index: 200;
+  inset: auto 1rem 1rem;
+  max-width: 56rem;
+  margin-inline: auto;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid #dedde4;
+  border-radius: 1rem;
+  background: #fff;
+  color: #191820;
+  box-shadow: 0 8px 28px #17162030;
+}
+
+.tracking-consent[hidden] { display: none; }
+.tracking-consent p { margin-block: .25rem; font-size: .875rem; }
+.tracking-consent a { color: #9f0054; text-decoration: underline; }
+.tracking-consent__actions { display: grid; gap: .5rem; flex: 0 0 auto; }
+.tracking-consent button, [data-consent-settings] { font: inherit; cursor: pointer; }
+.global-footer__bottom > div:has([data-consent-settings]) { flex-wrap: wrap; gap: .5rem 1.25rem; }
+[data-consent-settings] { padding: 0; border: 0; background: transparent; color: inherit; }
+[data-consent-settings]:hover { text-decoration: underline; }
+.tracking-consent button {
+  padding: .5rem .8rem;
+  color: #191820;
+  background: #fff;
+  border: 1px solid #6d6976;
+  border-radius: .5rem;
+}
+
+.tracking-consent button[data-consent="accepted"] { color: #fff; background: #99114f; border-color: #99114f; }
+.tracking-consent :focus-visible, [data-consent-settings]:focus-visible { outline: 2px solid #cb377b; outline-offset: 3px; }
+
+@media (max-width: 620px) {
+  .tracking-consent { flex-direction: column; align-items: stretch; }
+}

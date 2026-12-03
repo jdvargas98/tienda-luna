@@ -34,6 +34,7 @@ import { loadShell, money, setActiveRoute, updateCartBadge } from "./ui.js?v=202
 import { bindProductGallery } from "./product-gallery.js?v=20261022-solo-deslizar";
 import { hasOrnamentPhotos, ornamentPhotoPath } from "./ornament-media.js?v=20261201-fotos-pos";
 import { showChristmasPromo } from "./christmas-promo.js?v=20261201-promo-navidad";
+import { initTracking } from "./tracking.js?v=20261203-consent";
 
 const routes = {
   "/": renderHome,
@@ -49,6 +50,7 @@ const routes = {
 const christmasPromoRoutes = new Set(["/", "/catalogo", "/servicios"]);
 
 const app = document.querySelector("#app");
+const tracking = initTracking();
 const initialPageTitle = document.title;
 const storefront = {
   catalog: null,
@@ -147,6 +149,7 @@ window.addEventListener("popstate", () => void renderRoute());
 
 loadShell().then(() => {
   bindSiteSearch();
+  tracking.addPreferencesControl();
   void renderRoute();
 });
 
@@ -161,6 +164,10 @@ function navigate(route) {
   const cleanRoute = routePath === "/" ? "/" : routePath.replace(/\/$/, "");
   const basePath = cleanRoute === "/" ? withBase("/") : withBase(`${cleanRoute}/`);
   const nextUrl = `${basePath}${query ? `?${query}` : ""}`;
+  if (tracking.needsFullNavigation(nextUrl)) {
+    window.location.assign(nextUrl);
+    return;
+  }
   window.history.pushState({}, "", nextUrl);
   closeMenu();
   void renderRoute();
@@ -169,6 +176,7 @@ function navigate(route) {
 }
 
 async function renderRoute() {
+  tracking.recordView();
   const path = normalizePath();
   document.title = initialPageTitle;
   updateCartBadge();
