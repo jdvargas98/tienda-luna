@@ -342,6 +342,7 @@
 }
 
 .favorite {
+  margin-inline-start: auto;
   width: 44px;
   height: 44px;
   display: grid;

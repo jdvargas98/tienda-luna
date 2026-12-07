@@ -992,13 +992,14 @@ function productCard(product) {
   const compare = Number(product.precio_comparacion || 0);
   const compareMarkup = compare > price ? `<del>${money(compare)}</del>` : "";
   const img = productImage(product);
-  const tag = product.destacado ? "DESTACADO" : product.permite_personalizacion ? "PERSONALIZABLE" : "PUBLICADO";
+  const isSignage = product.categoria?.slug === "senalizacion";
+  const tag = product.destacado ? "DESTACADO" : product.permite_personalizacion ? "PERSONALIZABLE" : isSignage ? "" : "PUBLICADO";
   const detailPath = productDetailPath(product);
   return `
     <article class="product-card">
       <a class="product-card__image" href="${withBase(detailPath)}" data-route="/producto">
         <div class="tag-row">
-          <span class="pill">${tag}</span>
+          ${tag ? `<span class="pill">${tag}</span>` : ""}
           <span class="favorite" aria-hidden="true">♡</span>
         </div>
         ${img ? `<img src="${img}" alt="${product.nombre}">` : placeholderMedia(product.nombre)}
