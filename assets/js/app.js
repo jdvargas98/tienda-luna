@@ -1719,7 +1719,7 @@ function summaryMarkup() {
       <strong>Tu personalización viaja con el pedido</strong>
       <span>Guardamos por separado la foto, los textos y las opciones elegidas para cada producto.</span>
     </div>
-    <p class="helper">Pago seguro procesado por Wompi.</p>
+    <p class="helper">Pago seguro procesado por Davipay.</p>
   `;
 }
 
@@ -1822,27 +1822,36 @@ function renderCheckout() {
     const department = event.target.elements.department;
     checkoutData.departmentId = checkoutData.department;
     checkoutData.department = department?.selectedOptions?.[0]?.dataset?.name || checkoutData.department;
-    const payButton = document.querySelector(".chk-wompi-btn");
+    const payButton = document.querySelector(".chk-payment-btn");
     const feedback = document.querySelector("#checkoutFeedback");
     payButton.disabled = true;
     feedback.classList.remove("is-error");
     feedback.textContent = "Preparando tu pedido seguro…";
     try {
       const pickup = checkoutData.deliveryType === "retiro_tienda";
-      const order = preparedCheckoutOrder || await createStoreOrder({
+      const payload = {
         cliente: { nombre: checkoutData.customerName, empresa: checkoutData.company, email: checkoutData.email, telefono: checkoutData.phone },
         envio: { tipo_entrega: checkoutData.deliveryType, direccion: pickup ? "" : checkoutData.address, referencia: pickup ? "" : checkoutData.addressDetails, departamento: pickup ? "" : checkoutData.department, ciudad: pickup ? "" : checkoutData.city },
         items: checkoutCartItems(),
         notas: checkoutData.notes || "",
         total: cartSubtotal(),
-      });
-      preparedCheckoutOrder = order;
-      createOrder({ ...checkoutData, code: order.codigo_tracking || order.tracking_token || order.codigo, serverOrder: order });
-      sessionStorage.setItem("luna_creativa_tracking_pending", order.codigo_tracking || order.tracking_token || "");
-      await openWompiCheckout(order.wompi, order);
+      };
+      const key = JSON.stringify(payload);
+      const order = preparedCheckoutOrder?.key === key
+        ? preparedCheckoutOrder.order
+        : await createStoreOrder(payload);
+      if (order.davipay?.test !== false || !order.davipay.sessionId || !order.tracking_token) {
+        throw new Error("El pago con Davipay no está disponible.");
+      }
+      preparedCheckoutOrder = { key, order };
+      createOrder({ ...checkoutData, code: order.tracking_token, serverOrder: { codigo: order.codigo } });
+      sessionStorage.setItem("luna_creativa_tracking_pending", order.tracking_token);
+      await openDavipayCheckout(order.davipay.sessionId);
+      feedback.textContent = "Completa el pago en Davipay y consulta el estado al regresar.";
     } catch (error) {
       feedback.textContent = error.message || "No fue posible preparar el pago.";
       feedback.classList.add("is-error");
+    } finally {
       payButton.disabled = false;
     }
   });
@@ -1870,12 +1879,12 @@ function checkoutSummaryMarkup() {
       <span>Total a pagar</span>
       <strong>${money(hasItems ? subtotal : 0)}</strong>
     </div>
-    <p class="chk-shipping-note">Revisa tu pedido antes de continuar al pago seguro con Wompi.</p>
-    <button class="chk-wompi-btn" type="submit" form="checkoutForm" ${hasItems ? "" : "disabled"}>
-      ${wompiIcon()} Pagar con Wompi
+    <p class="chk-shipping-note">Revisa tu pedido antes de continuar al pago seguro con Davipay.</p>
+    <button class="chk-payment-btn" type="submit" form="checkoutForm" ${hasItems ? "" : "disabled"}>
+      ${pagoSeguroIcon()} Pagar con Davipay
     </button>
     <p class="checkout-feedback" id="checkoutFeedback" aria-live="polite"></p>
-    <p class="chk-ssl">Pago seguro con Wompi</p>
+    <p class="chk-ssl">Pago seguro con Davipay</p>
   `;
 }
 
@@ -1952,51 +1961,37 @@ function validateCheckoutForm(form) {
   return valid;
 }
 
-async function openWompiCheckout(wompi, order) {
-  await loadWompiWidget();
-  if (!window.WidgetCheckout) throw new Error("Wompi no pudo cargarse. Intenta nuevamente.");
-  const options = {
-    currency: wompi.currency,
-    amountInCents: Number(wompi.amount_in_cents),
-    reference: wompi.reference,
-    publicKey: wompi.public_key,
-    signature: { integrity: wompi.signature_integrity || wompi.signature },
-  };
-  if (wompi.redirect_url) options.redirectUrl = wompi.redirect_url;
-  if (wompi.customer_data) options.customerData = {
-    email: wompi.customer_data.email,
-    fullName: wompi.customer_data.full_name,
-    phoneNumber: wompi.customer_data.phone_number,
-    phoneNumberPrefix: wompi.customer_data.phone_number_prefix,
-  };
-  if (wompi.shipping_address) options.shippingAddress = {
-    addressLine1: wompi.shipping_address.address_line_1,
-    addressLine2: wompi.shipping_address.address_line_2,
-    country: wompi.shipping_address.country,
-    city: wompi.shipping_address.city,
-    region: wompi.shipping_address.region,
-    phoneNumber: wompi.shipping_address.phone_number,
-    name: wompi.shipping_address.name,
-  };
-  const checkout = new window.WidgetCheckout(options);
-  checkout.open((result) => {
-    state.lastOrder = { ...(state.lastOrder || {}), code: order.codigo_tracking || order.tracking_token || order.codigo, orderCode: order.codigo, transactionId: result?.transaction?.id || "", transactionStatus: result?.transaction?.status || "", total: order.total, createdAt: new Date().toISOString() };
-    saveState();
-    navigate("/confirmacion");
-  });
+async function openDavipayCheckout(sessionId) {
+  await loadDavipayCheckout();
+  if (!window.ePayco?.checkout?.configure) throw new Error("Davipay no pudo cargarse. Intenta nuevamente.");
+  const checkout = window.ePayco.checkout.configure({ sessionId, type: "standard", test: false });
+  await checkout.open();
 }
 
-function loadWompiWidget() {
-  if (window.WidgetCheckout) return Promise.resolve();
+function loadDavipayCheckout() {
+  if (window.ePayco?.checkout?.configure) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    const existing = document.querySelector('script[data-luna-wompi="true"]');
-    if (existing) { existing.addEventListener("load", resolve, { once: true }); existing.addEventListener("error", reject, { once: true }); return; }
+    const existing = document.querySelector('script[data-luna-davipay="true"]');
+    if (existing) {
+      existing.addEventListener("load", resolve, { once: true });
+      existing.addEventListener("error", reject, { once: true });
+      return;
+    }
     const script = document.createElement("script");
-    script.src = "https://checkout.wompi.co/widget.js";
+    script.src = "https://checkout.epayco.co/checkout-v2.js";
     script.async = true;
-    script.dataset.lunaWompi = "true";
-    script.onload = resolve;
-    script.onerror = () => { script.remove(); reject(new Error("No fue posible cargar el pago seguro de Wompi.")); };
+    script.dataset.lunaDavipay = "true";
+    script.onload = () => {
+      if (window.ePayco?.checkout?.configure) resolve();
+      else {
+        script.remove();
+        reject(new Error("Davipay no pudo cargarse. Intenta nuevamente."));
+      }
+    };
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("No fue posible cargar Davipay."));
+    };
     document.head.append(script);
   });
 }
@@ -2057,7 +2052,7 @@ async function loadCheckoutLocations() {
   });
 }
 
-function wompiIcon() {
+function pagoSeguroIcon() {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
 }
 
@@ -2197,7 +2192,7 @@ function trackingResultMarkup(order) {
               <h2>Estado del envío</h2>
               <p>Pedido #${escapeHtml(order.code)} &mdash; Luna Creativa</p>
             </div>
-            <span class="trk-badge ${trkBadgeClass(order.statusIndex)}">${trkBadgeLabel(order.statusIndex)}</span>
+            <span class="trk-badge ${trkBadgeClass(order.statusIndex)}">${escapeHtml(order.paymentLabel && order.paymentLabel !== "Pago aprobado" ? order.paymentLabel : trkBadgeLabel(order.statusIndex))}</span>
           </div>
           <div class="trk-timeline">${timelineItems}</div>
         </div>
@@ -2276,6 +2271,7 @@ function normalizeTrackingOrder(pedido = {}) {
     customer: pedido.cliente?.nombre || pedido.cliente?.email || "",
     status: tracking[statusIndex]?.label || pedido.estado || "En proceso",
     statusIndex,
+    paymentLabel: { PENDING: "Pago pendiente", APPROVED: "Pago aprobado", DECLINED: "Pago rechazado", ERROR: "Pago sin confirmar" }[pedido.estado_pago] || "",
     carrier: envio.transportadora || tracking.find((step) => step.transportadora)?.transportadora || "",
     guide: envio.numero_guia || tracking.find((step) => step.guia)?.guia || "",
     guideUrl: envio.url_guia || "",

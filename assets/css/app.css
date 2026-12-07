@@ -1626,8 +1626,8 @@
   line-height: 1;
 }
 
-/* Wompi button */
-.chk-wompi-btn {
+/* Botón de pago */
+.chk-payment-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1646,16 +1646,16 @@
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
-.chk-wompi-btn:hover:not(:disabled) {
+.chk-payment-btn:hover:not(:disabled) {
   opacity: 0.88;
   transform: translateY(-1px);
 }
 
-.chk-wompi-btn:active:not(:disabled) {
+.chk-payment-btn:active:not(:disabled) {
   transform: translateY(0);
 }
 
-.chk-wompi-btn:disabled {
+.chk-payment-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }

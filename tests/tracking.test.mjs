@@ -62,7 +62,7 @@ function setup(path, priorDecision = null, storageFails = false) {
 
 for (const [path, file] of [["/", "index.html"], ["/servicios/", "servicios/index.html"]]) {
   test(`${path}: la entrada compartida carga GTM una vez y solo después de aceptar`, () => {
-    assert.match(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), /assets\/js\/app\.js\?v=20261203-consent/);
+    assert.match(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), /assets\/js\/app\.js\?v=20261207-davipay/);
     const page = setup(path);
     assert.equal(page.scripts().length, 0);
     assert.deepEqual(page.views(), []);
